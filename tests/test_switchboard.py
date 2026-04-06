@@ -86,7 +86,7 @@ def test_register_call_strips_spaces() -> None:
 
 #https://pin.it/3Ll15CDlH
 
-def test_register_call_raises_error_for_invalid_user_id() -> None:
+def test_register_call_raises_error_for_invalid_caller_id() -> None:
     switchboard = Switchboard()
 
     with pytest.raises(ValueError, match="User id must be an integer"):
@@ -113,7 +113,7 @@ def test_register_call_raises_error_for_empty_receiver_name() -> None:
         )
 
 
-def test_register_call_raises_error_for_empty_phone() -> None:
+def test_register_call_raises_error_for_empty_caller_phone() -> None:
     switchboard = Switchboard()
 
     with pytest.raises(ValueError, match="How do you call without a phone?"):
@@ -122,7 +122,7 @@ def test_register_call_raises_error_for_empty_phone() -> None:
         )
 
 
-def test_register_call_raises_error_for_phone_without_plus() -> None:
+def test_register_call_raises_error_for_caller_phone_without_plus() -> None:
     switchboard = Switchboard()
 
     with pytest.raises(ValueError, match=r"User phone must start with '\+'"):
@@ -297,17 +297,33 @@ def test_register_call_raises_error_for_receiver_phone_with_letters() -> None:
             "1,Marcus Worm,+79990000000,2,Robert Roflgator,+15abc234567"
         )
 
-def test_register_call_trims_spaces_everywhere() -> None:
+def test_invalid_call_does_not_change_counts() -> None:
     switchboard = Switchboard()
 
-    active_call = switchboard.register_call(
-        "1 ,Marcus Worm,   +79990000000   ,2, Robert Roflgator  ,+15551234567  "
+    switchboard.register_call(
+        "1,Marcus Worm,+79990000000,2,Robert Roflgator,+15551234567"
     )
 
-    assert active_call.caller.id == 1
-    assert active_call.caller.fullname == "Marcus Worm"
-    assert active_call.caller.phone == "+79990000000"
+    with pytest.raises(ValueError):
+        switchboard.register_call(
+            "abc,Marcus Worm,+79990000000,2,Robert Roflgator,+15551234567"
+        )
 
-    assert active_call.receiver.id == 2
-    assert active_call.receiver.fullname == "Robert Roflgator"
-    assert active_call.receiver.phone == "+15551234567"
+    assert switchboard.get_active_calls_count() == 1
+    assert switchboard.get_cross_border_calls_count() == 1
+
+def test_register_call_raises_error_for_negative_receiver_id() -> None:
+    switchboard = Switchboard()
+
+    with pytest.raises(ValueError, match="User id must be positive"):
+        switchboard.register_call(
+            "1,Marcus Worm,+79990000000,-2,Robert Roflgator,+15551234567"
+        )
+
+def test_register_call_raises_error_for_negative_receiver_id() -> None:
+    switchboard = Switchboard()
+
+    with pytest.raises(ValueError, match="User id must be positive"):
+        switchboard.register_call(
+            "1,Marcus Worm,+79990000000,-2,Robert Roflgator,+15551234567"
+        )
